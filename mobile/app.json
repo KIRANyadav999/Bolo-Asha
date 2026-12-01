@@ -1,0 +1,60 @@
+{
+  "expo": {
+    "name": "Bolo ASHA",
+    "slug": "bolo-asha",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "org.boloasha.app"
+    },
+    "android": {
+      "adaptiveIcon": {
+        "backgroundColor": "#FFF7EE",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "predictiveBackGestureEnabled": false,
+      "package": "org.boloasha.app",
+      "permissions": [
+        "RECORD_AUDIO"
+      ],
+      "blockedPermissions": [
+        "android.permission.ACCESS_FINE_LOCATION"
+      ]
+    },
+    "web": {
+      "favicon": "./assets/favicon.png"
+    },
+    "plugins": [
+      [
+        "expo-router",
+        {
+          "headers": {
+            "Cross-Origin-Embedder-Policy": "credentialless",
+            "Cross-Origin-Opener-Policy": "same-origin"
+          }
+        }
+      ],
+      "expo-sqlite",
+      "expo-secure-store",
+      [
+        "expo-audio",
+        {
+          "microphonePermission": "Bolo ASHA records voice notes of patient visits so you do not need to type."
+        }
+      ],
+      "expo-background-task",
+      "expo-localization",
+      "expo-font",
+      "expo-asset"
+    ],
+    "scheme": "boloasha",
+    "experiments": {
+      "typedRoutes": false
+    }
+  }
+}

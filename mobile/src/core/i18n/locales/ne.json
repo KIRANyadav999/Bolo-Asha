@@ -1,0 +1,8 @@
+{
+  "_meta": {
+    "language": "ne",
+    "status": "pending_professional_translation",
+    "reviewedBy": null,
+    "note": "No strings yet. Missing keys fall back to English and the app shows a 'translation in progress' banner. Add strings only from a professional translator; clinical text lives in src/features/safety/protocols/instructions.ts and needs clinical review. Run 'npm run i18n:report' to list missing keys."
+  }
+}

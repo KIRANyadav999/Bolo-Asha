@@ -1,0 +1,294 @@
+// Bolo ASHA data model.
+// All primary keys are client-generated UUIDs (offline-first mobile app) accepted as-is.
+// Clinical tables carry: createdAt, updatedAt, deletedAt (soft delete), version (optimistic concurrency),
+// createdByWorkerId.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum WorkerRole {
+  ASHA
+  SUPERVISOR
+  ADMIN
+}
+
+enum Sex {
+  FEMALE
+  MALE
+  OTHER
+}
+
+enum PatientCategory {
+  PREGNANT
+  NEWBORN
+  CHILD
+  TB
+  GENERAL
+}
+
+enum PregnancyStatus {
+  ACTIVE
+  DELIVERED
+  ENDED
+}
+
+enum VisitType {
+  ANC
+  PNC
+  NEWBORN
+  IMMUNIZATION
+  CHILD
+  TB
+  GENERAL
+}
+
+enum VisitStatus {
+  DRAFT
+  COMPLETED
+}
+
+enum VitalType {
+  BP_SYSTOLIC
+  BP_DIASTOLIC
+  WEIGHT_KG
+  HEIGHT_CM
+  TEMPERATURE_C
+  HEMOGLOBIN
+  PULSE
+  RESP_RATE
+  SPO2
+  BLOOD_SUGAR
+  MUAC_CM
+  GESTATION_WEEKS
+}
+
+enum DataSource {
+  MANUAL
+  VOICE_CLOUD
+  VOICE_LOCAL
+  IMPORTED
+}
+
+enum FollowUpStatus {
+  PENDING
+  DONE
+  MISSED
+}
+
+enum AlertSeverity {
+  URGENT
+  HIGH
+  MODERATE
+  INFO
+}
+
+model AshaWorker {
+  id           String     @id @db.Uuid
+  workerCode   String     @unique
+  name         String
+  phone        String?
+  passwordHash String
+  role         WorkerRole @default(ASHA)
+  village      String?
+  subcentre    String?
+  language     String     @default("hi-IN")
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+
+  patients Patient[]
+  visits   Visit[]
+}
+
+model Patient {
+  id                String          @id @db.Uuid
+  workerId          String          @db.Uuid
+  fullName          String
+  age               Int?
+  dateOfBirth       DateTime?       @db.Date
+  sex               Sex
+  phone             String?
+  village           String
+  householdId       String?
+  category          PatientCategory @default(GENERAL)
+  notes             String?
+  createdAt         DateTime        @default(now())
+  updatedAt         DateTime        @updatedAt
+  deletedAt         DateTime?
+  version           Int             @default(1)
+  createdByWorkerId String          @db.Uuid
+
+  worker           AshaWorker        @relation(fields: [workerId], references: [id])
+  pregnancyRecords PregnancyRecord[]
+  visits           Visit[]
+  followUps        FollowUp[]
+  alerts           Alert[]
+
+  @@index([workerId])
+  @@index([updatedAt])
+}
+
+model PregnancyRecord {
+  id                String          @id @db.Uuid
+  patientId         String          @db.Uuid
+  lmpDate           DateTime?       @db.Date
+  eddDate           DateTime?       @db.Date
+  gravida           Int?
+  parity            Int?
+  highRisk          Boolean         @default(false)
+  status            PregnancyStatus @default(ACTIVE)
+  createdAt         DateTime        @default(now())
+  updatedAt         DateTime        @updatedAt
+  deletedAt         DateTime?
+  version           Int             @default(1)
+  createdByWorkerId String          @db.Uuid
+
+  patient Patient @relation(fields: [patientId], references: [id])
+
+  @@index([patientId])
+  @@index([updatedAt])
+}
+
+model Visit {
+  id                  String      @id @db.Uuid
+  patientId           String      @db.Uuid
+  workerId            String      @db.Uuid
+  visitDate           DateTime
+  visitType           VisitType   @default(GENERAL)
+  transcript          String?
+  transcriptLanguage  String?
+  transcriptConfirmed Boolean     @default(false)
+  notes               String?
+  status              VisitStatus @default(COMPLETED)
+  dedupeKey           String?     @unique
+  createdAt           DateTime    @default(now())
+  updatedAt           DateTime    @updatedAt
+  deletedAt           DateTime?
+  version             Int         @default(1)
+  createdByWorkerId   String      @db.Uuid
+
+  patient   Patient    @relation(fields: [patientId], references: [id])
+  worker    AshaWorker @relation(fields: [workerId], references: [id])
+  vitals    Vital[]
+  symptoms  Symptom[]
+  followUps FollowUp[]
+  alerts    Alert[]
+
+  @@index([patientId])
+  @@index([updatedAt])
+}
+
+model Vital {
+  id                String     @id @db.Uuid
+  visitId           String     @db.Uuid
+  type              VitalType
+  value             Float
+  unit              String
+  source            DataSource @default(MANUAL)
+  confirmed         Boolean    @default(false)
+  confidence        Float?
+  createdAt         DateTime   @default(now())
+  updatedAt         DateTime   @updatedAt
+  deletedAt         DateTime?
+  version           Int        @default(1)
+  createdByWorkerId String     @db.Uuid
+
+  visit Visit @relation(fields: [visitId], references: [id])
+
+  @@index([visitId])
+  @@index([updatedAt])
+}
+
+model Symptom {
+  id                String     @id @db.Uuid
+  visitId           String     @db.Uuid
+  code              String
+  label             String
+  source            DataSource @default(MANUAL)
+  confirmed         Boolean    @default(false)
+  confidence        Float?
+  createdAt         DateTime   @default(now())
+  updatedAt         DateTime   @updatedAt
+  deletedAt         DateTime?
+  version           Int        @default(1)
+  createdByWorkerId String     @db.Uuid
+
+  visit Visit @relation(fields: [visitId], references: [id])
+
+  @@index([visitId])
+  @@index([updatedAt])
+}
+
+model FollowUp {
+  id                String         @id @db.Uuid
+  patientId         String         @db.Uuid
+  visitId           String?        @db.Uuid
+  dueDate           DateTime       @db.Date
+  reason            String
+  status            FollowUpStatus @default(PENDING)
+  createdAt         DateTime       @default(now())
+  updatedAt         DateTime       @updatedAt
+  deletedAt         DateTime?
+  version           Int            @default(1)
+  createdByWorkerId String         @db.Uuid
+
+  patient Patient @relation(fields: [patientId], references: [id])
+  visit   Visit?  @relation(fields: [visitId], references: [id])
+
+  @@index([patientId])
+  @@index([dueDate])
+  @@index([updatedAt])
+}
+
+// Alerts are produced on-device by a deterministic clinical-rules engine and synced up.
+// The server stores them; it never uses an LLM to decide urgency.
+model Alert {
+  id                String        @id @db.Uuid
+  patientId         String        @db.Uuid
+  visitId           String?       @db.Uuid
+  ruleId            String
+  ruleVersion       String
+  protocolId        String
+  severity          AlertSeverity
+  message           String
+  acknowledged      Boolean       @default(false)
+  acknowledgedAt    DateTime?
+  acknowledgedBy    String?       @db.Uuid
+  createdAt         DateTime      @default(now())
+  updatedAt         DateTime      @updatedAt
+  deletedAt         DateTime?
+  version           Int           @default(1)
+  createdByWorkerId String        @db.Uuid
+
+  patient Patient @relation(fields: [patientId], references: [id])
+  visit   Visit?  @relation(fields: [visitId], references: [id])
+
+  @@index([patientId])
+  @@index([updatedAt])
+}
+
+model AuditLog {
+  id            String   @id @default(uuid()) @db.Uuid
+  actorWorkerId String   @db.Uuid
+  entityType    String
+  entityId      String
+  action        String
+  before        Json?
+  after         Json?
+  requestId     String?
+  createdAt     DateTime @default(now())
+
+  @@index([entityType, entityId])
+}
+
+model ProcessedOperation {
+  opId      String   @id @db.Uuid
+  workerId  String   @db.Uuid
+  result    Json
+  createdAt DateTime @default(now())
+}
